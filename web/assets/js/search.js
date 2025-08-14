@@ -243,6 +243,84 @@ function updateProductView(json) {
     });
 }
 
+document.addEventListener('DOMContentLoaded', () => {
+    const searchInput = document.getElementById('headerSearchInput');
+    const searchResultsContainer = document.getElementById('headerSearchResults');
+    let debounceTimer;
+
+    searchInput.addEventListener('keyup', () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+            const searchTerm = searchInput.value.trim();
+            if (searchTerm.length > 0) {
+                performRealTimeSearch(searchTerm);
+            } else {
+                searchResultsContainer.classList.remove('show');
+            }
+        }, 300);
+    });
+
+    async function performRealTimeSearch(searchTerm) {
+        const data = {
+            searchValue: searchTerm,
+            firstResult: 0
+        };
+
+        try {
+            const response = await fetch('SearchProducts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                const json = await response.json();
+                if (json.status) {
+                    renderSearchResults(json.productList);
+                } else {
+                    displayNoResults();
+                }
+            }
+        } catch (error) {
+            console.error('Search error:', error);
+        }
+    }
+
+    function renderSearchResults(products) {
+        searchResultsContainer.innerHTML = '';
+        if (products.length > 0) {
+            products.forEach(product => {
+                const item = document.createElement('div');
+                item.classList.add('header-result-item');
+                item.innerHTML = `
+                    <div class="header-result-icon">${product.title.charAt(0)}</div>
+                    <div class="header-result-content">
+                        <div class="header-result-title">${product.title}</div>
+                        <div class="header-result-category">In Stock</div>
+                    </div>
+                `;
+                item.addEventListener('click', () => {
+                    window.location.href = `single-product.html?id=${product.id}`;
+                });
+                searchResultsContainer.appendChild(item);
+            });
+        } else {
+            displayNoResults();
+        }
+        searchResultsContainer.classList.add('show');
+    }
+
+    function displayNoResults() {
+        searchResultsContainer.innerHTML = '<div class="header-no-results">No products found.</div>';
+        searchResultsContainer.classList.add('show');
+    }
+
+    document.addEventListener('click', (e) => {
+        if (!searchResultsContainer.contains(e.target) && !searchInput.contains(e.target)) {
+            searchResultsContainer.classList.remove('show');
+        }
+    });
+});
 
 async function addToCart(productId, qty) {
     const popup = new Notification();

@@ -101,6 +101,13 @@ public class SearchProducts extends HttpServlet {
             c1.add(Restrictions.le("price", priceEnd));
         }
 
+        if (requestJsonObject.has("searchValue")) {
+            String searchValue = requestJsonObject.get("searchValue").getAsString();
+            if (searchValue != null && !searchValue.isEmpty()) {
+                c1.add(Restrictions.ilike("title", "%" + searchValue + "%"));
+            }
+        }
+
         if (requestJsonObject.has("sortValue")) {
             String sortValue = requestJsonObject.get("sortValue").getAsString();
             if (sortValue.equals("Default Sorting")) {
